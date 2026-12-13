@@ -1,4 +1,4 @@
-<!doctype html>
+<!-- <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -115,6 +115,7 @@ header a:hover{color:#fff}
 .acts{display:flex;gap:10px;flex-wrap:wrap;opacity:0;pointer-events:none;transition:opacity .9s 1s}.on .acts{opacity:1;pointer-events:auto}
 #c13{min-height:calc(var(--len)*1.5)}
 body.qf{overflow:hidden}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
 #qfull{position:fixed;z-index:9;left:0;right:0;bottom:0;padding:40px 7vw 26px;display:none;text-align:center;background:linear-gradient(transparent,#030507ee 40%)}
 .qf #qfull{display:block}.qf #bloch{position:fixed;inset:0;width:100vw!important;height:100vh!important;z-index:8;margin:0;background:#030507f2}
 #qfull button{margin:3px}#qd{color:#9aa5b5;margin:6px auto 10px;max-width:560px;min-height:3em}
@@ -143,7 +144,7 @@ body[data-mode=guided]:not(.free) :is(#out,#in,#bpb,#th,#xr,#ph,#view){display:n
 <div id="world"></div><div id="vig"></div><div id="grain"></div><div id="bar"></div><header>Q / LAB<a href="#c2">Machine</a><a href="#c5">Thermal stages</a><a href="#c12">Qubit lab</a></header><div id="rail" class="hide"></div><svg id="lead"><path/><circle r="3"/><text/><text opacity=".65"/></svg><div id="note"></div><div id="chap"></div><div id="bp"></div><div id="con"></div><div id="hv" hidden></div><div id="mis"></div><div id="beams"></div>
 <div id="temp" class="hide"><span>Temperature inside the cryostat</span><b id="tv">300</b><em>K</em><i id="tl"></i><div id="tb"><u id="tf"></u></div><input id="tdrag" type="range" min="0" max="1000" value="0" aria-label="Temperature, 300 K to 10 mK"></div>
 <main id="main"></main>
-<aside id="info" hidden><button id="close">Back to full view</button><h3 id="iName"></h3><p id="iText"></p><button id="fFocus">Focus</button><button id="fIso">Isolate</button><button id="fStage">Parent stage</button><button id="fAll">Restore all</button><button id="fFull">Full assembly</button></aside>
+<aside id="info" hidden data-lenis-prevent><button id="close">Back to full view</button><h3 id="iName"></h3><p id="iText"></p><button id="fFocus">Focus</button><button id="fIso">Isolate</button><button id="fStage">Parent stage</button><button id="fAll">Restore all</button><button id="fFull">Full assembly</button></aside>
 <nav><span id="stageNav" hidden><button id="prev">Previous stage</button> <span id="count"></span> <button id="next">Next stage</button></span><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="lab">Lab mode</button><button id="th">Thermal</button><button id="ph">Photo</button><button id="shot" class="pk">Capture</button><button id="lp" class="pk">Light: Studio</button><button id="pexit" class="pk">Exit photo</button><button id="bpb">Blueprint</button><button id="xr">X-ray</button><button id="snd">Sound off</button><button id="home">Reset view</button><button id="exit">Return to journey</button><button id="view">Switch view</button></nav>
 <i id="dot"></i><i id="ring"></i><div id="qfull"><div id="qs2" style="font-size:16px;color:#f5f7fa"></div><div id="qd"></div><button data-g="X">X</button><button data-g="Y">Y</button><button data-g="Z">Z</button><button data-g="H">H</button><button data-g="S">S</button><button data-g="T">T</button><button data-g="Measure">Measure</button><button data-g="Reset">Reset</button></div><button id="qx">Close</button>
 <script type="module">
@@ -173,7 +174,8 @@ const CH=[
 const split=t=>t.split(' ').map((w,k)=>`<span class="w"><span style="--i:${k}">${w}</span></span>`).join(' ');
 $('#main').innerHTML=CH.map((c,i)=>`<section id="c${i}" class="${i?'off':'hero on'}"><div class="t"><div class="c">${i&&c[4]>=0?`<small>${c[4]+1} of 6, ${c[0]}</small>`:''}<${i?'h2':'h1'}>${split(c[1])}</${i?'h2':'h1'}><div class="body">${c[2]}</div></div>${i==CH.length-1?'<div class="acts"><button id="enter" class="pri">Explore the machine</button><button id="qlab">Enter the qubit lab</button><button id="again">Start again</button></div>':''}</div></section>`).join('');
 const secs=[...document.querySelectorAll('section')];
-const go=i=>secs[Math.max(0,Math.min(secs.length-1,i))].scrollIntoView({behavior:'smooth'});
+let lenis=null;
+const go=i=>{const el=secs[Math.max(0,Math.min(secs.length-1,i))];lenis?lenis.scrollTo(el,{duration:1.8}):el.scrollIntoView({behavior:'smooth'})};
 $('#again').onclick=()=>go(0);
 $('#retry').onclick=()=>location.reload();
 
@@ -188,6 +190,14 @@ addEventListener('pointermove',e=>{
 addEventListener('pointerout',e=>{const b=e.target.closest?.('button');if(b)b.style.translate=''});
 addEventListener('pointerdown',()=>$('#ring').classList.add('dn'));addEventListener('pointerup',()=>$('#ring').classList.remove('dn'));
 if(fine)(function tick(){cur.rx+=(cur.x-cur.rx)*.17;cur.ry+=(cur.y-cur.ry)*.17;$('#dot').style.transform=`translate(${cur.x}px,${cur.y}px)`;$('#ring').style.transform=`translate(${cur.rx}px,${cur.ry}px)`;requestAnimationFrame(tick)})();
+
+// Lenis smooth scrolling. Falls back to native scrolling if the CDN is unreachable. Tune duration (higher = floatier) and wheelMultiplier (lower = less sensitive).
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)import('https://cdn.jsdelivr.net/npm/lenis@1.1.18/+esm').then(({default:Lenis})=>{
+  lenis=new Lenis({duration:1.3,easing:t=>Math.min(1,1.001-2**(-10*t)),wheelMultiplier:.85,smoothWheel:true,anchors:true});
+  const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf);
+  // Lab mode and the full-screen Bloch sphere use the wheel themselves, so Lenis pauses there.
+  new MutationObserver(()=>{const b=document.body.classList;b.contains('free')||b.contains('qf')?lenis.stop():lenis.start()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+}).catch(e=>console.warn('Lenis unavailable, using native scrolling',e));
 
 // Qubit: complex amplitudes [re,im]. The Bloch vector is derived from them.
 const R=Math.SQRT1_2,mul=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],add=(p,q)=>[p[0]+q[0],p[1]+q[1]];
@@ -476,6 +486,594 @@ renderer.setAnimationLoop(now=>{
     for(const o of m.meshes){
       o.visible=!o.userData.env||envv>.01;
       const s=o.userData.stage,lit=focus==-1||(focus==-2?s!==undefined:s===focus);
+      for(const x of [].concat(o.material)){
+        const u=x.userData,dimT=(xray&&!picked?.3:1)*(picked?(o==picked?1:iso?.04:.35):lit?1:!free&&current==3?.05:.14);u.k=u.k===undefined?dimT:L(u.k,dimT,Math.min(1,ease*2));
+        x.opacity=u.o*u.k*(o.userData.env?envv:1);
+        const tr=u.t||x.opacity<.98;if(tr!=x.transparent){x.transparent=tr;x.needsUpdate=true}
+        x.depthWrite=u.d&&x.opacity>.5;
+        if(u.e){x.emissive.copy(u.e);if(o==picked)x.emissive.setHex(0x1668aa);else if(o==hov)x.emissive.setHex(0x0e5a8a);else if(thermal&&s!==undefined)x.emissive.setHSL(TH[s]/360,.8,.14+.09*Math.sin(now/600-s*1.1));else if(focus>=0&&lit)x.emissive.lerp(glow,.12)}
+      }
+    }
+  });
+  renderer.render(scene,camera);
+  {const hv=$('#hv'),on=hov&&!picked&&!document.body.classList.contains('qf');hv.hidden=!on;
+   if(on){hv.textContent=nice(info(hov).name)+(hov.userData.stage!==undefined?'  '+TK[hov.userData.stage]:'');hv.style.transform=`translate(${cur.x+16}px,${cur.y+16}px)`}
+   if(free&&fc%6==0){const c=camera.position;$('#con').innerHTML=`<span>Camera <b>${c.x.toFixed(2)} ${c.y.toFixed(2)} ${c.z.toFixed(2)}</b></span><span>Stage <b>${fs<0?'All':TK[fs]}</b></span><span>Part <b>${picked?nice(info(picked).name):'None'}</b></span><span>Temperature <b>${$('#tv').textContent} K</b></span><span>Mode <b>${blue?'Blueprint':xray?'X-ray':thermal?'Thermal':'Physical'}</b></span>`}
+   if(snap){snap=0;const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d'),gr=g.createRadialGradient(c.width*.55,c.height*.45,0,c.width*.55,c.height*.45,c.width*.65);
+     gr.addColorStop(0,`hsl(${bgh} 55% 13%)`);gr.addColorStop(1,'#030507');g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);g.drawImage(cv,0,0);
+     g.fillStyle='#e8eef6';g.font=`${c.height/42|0}px Manrope,sans-serif`;g.fillText(`Q / LAB   ${$('#tv').textContent} K   ${$('#tl').textContent}`,c.width*.03,c.height*.955);
+     const a=document.createElement('a');a.download='qlab.png';a.href=c.toDataURL('image/png');a.click()}}
+  const tag=$('#lead');tag.style.display=picked||focus>=0?'':'none';
+  if(picked||focus>=0){
+    const v=(picked?spot.clone():STB[focus].getCenter(new T.Vector3())).project(camera);
+    const x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2,x2=Math.min(x+110,innerWidth-170),y2=Math.max(y-70,90);
+    tag.children[0].setAttribute('d',`M${x} ${y}L${x2} ${y2}h90`);
+    tag.children[1].setAttribute('cx',x);tag.children[1].setAttribute('cy',y);
+    const t=tag.children[2];t.setAttribute('x',x2);t.setAttribute('y',y2-8);
+    t.textContent=picked?nice(info(picked).name):STAGES[focus];
+    const u=tag.children[3];u.setAttribute('x',x2);u.setAttribute('y',y2+18);u.textContent=picked?`${info(picked).stage} · ${info(picked).mat}`:'';
+  }
+});
+document.body.classList.add('ready');
+}
+boot().catch(e=>{console.error(e);$('#task').textContent=e.message;$('#retry').hidden=false});
+</script>
+</body>
+</html> -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030507">
+<title>Q/LAB — The future is not binary</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}
+:root{--h:18;--b:222;--u:0}
+body{margin:0;background:#030507;color:#f5f7fa;font-family:Manrope,system-ui,sans-serif;font-weight:300}
+#world{position:fixed;inset:0;background:radial-gradient(circle at 55% 45%,hsl(var(--b) 55% 13%),#030507 65%)}
+canvas{display:block;touch-action:pan-y;opacity:0;transition:opacity 2.4s}
+.ready canvas{opacity:1}
+main{position:relative;pointer-events:none}
+/* Scroll length per chapter. Larger = slower, less sensitive. */
+:root{--len:210vh}
+section{min-height:var(--len)}
+.t{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;padding:0 7vw;opacity:0;translate:0 24px;transition:.8s}
+.on .t{opacity:1;translate:none}
+.t>.c{max-width:430px;pointer-events:auto;position:relative}
+.off .t>.c{pointer-events:none}
+section:not(.hero) .c{border-left:1px solid #6fd6f022;padding-left:26px}
+section:not(.hero) .c::before{content:'';position:absolute;left:-1px;top:0;width:1px;height:0;background:#6fd6f0;box-shadow:0 0 14px #6fd6f0;transition:height 1.3s cubic-bezier(.2,.8,.2,1) .25s}
+.on .c::before{height:100%}
+h1,h2{font-weight:600;letter-spacing:-.05em;line-height:1.02;margin:0 0 20px;font-size:clamp(38px,5.4vw,76px);text-shadow:0 2px 30px #030507}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .04em .1em 0;margin-bottom:-.1em}
+.w>span{display:inline-block;translate:0 115%;rotate:4deg;opacity:0;transition:translate 1.1s cubic-bezier(.2,.8,.2,1) calc(var(--i)*70ms + .15s),rotate 1.1s cubic-bezier(.2,.8,.2,1) calc(var(--i)*70ms + .15s),opacity .8s calc(var(--i)*70ms + .15s)}
+.on .w>span{translate:0;rotate:0deg;opacity:1}
+.hero h1{font-size:clamp(40px,6.2vw,96px);font-weight:300;letter-spacing:-.06em}
+.c>small,.c>.body{opacity:0;translate:0 16px;transition:opacity .9s .55s,translate .9s .55s}
+.c>small{transition-delay:.1s}
+.on .c>small,.on .c>.body{opacity:1;translate:none}
+p{color:#9aa5b5;line-height:1.7;margin:0 0 12px}
+small{color:#7fcfe8;font-size:13px;margin-bottom:14px;letter-spacing:.02em}
+.c>small{display:block}
+.hero .t{justify-content:flex-end;align-items:flex-start;text-align:left;padding-bottom:12vh}
+.hero .t>.c{max-width:600px}
+.hero p{margin:0}
+.hero small::after{content:'';display:block;width:1px;height:54px;margin:14px 0 0;background:linear-gradient(#6fd6f0,transparent);animation:drop 2.2s cubic-bezier(.6,0,.3,1) infinite;transform-origin:top}
+@keyframes drop{0%{transform:scaleY(0)}50%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+header{position:fixed;z-index:3;top:24px;left:7vw;font-weight:700;letter-spacing:.2em;font-size:13px}
+#bar{position:fixed;z-index:3;top:0;left:0;height:2px;background:linear-gradient(90deg,#3f9dff,#bff3ff);box-shadow:0 0 14px #6fd6f0}
+#chap{position:fixed;z-index:3;top:24px;right:7vw;color:#7c889a;font-size:12px;font-variant-numeric:tabular-nums}
+nav{position:fixed;z-index:3;bottom:20px;right:7vw;display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap;justify-content:flex-end;max-width:92vw}
+button{font:600 12px Manrope,sans-serif;color:#e8eef6;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:30px;padding:10px 16px;cursor:pointer;backdrop-filter:blur(10px);transition:border-color .3s,transform .3s,background .3s,translate .3s}
+button:hover,button:focus-visible{border-color:#6fd6f0;background:#6fd6f014;outline:0}
+button:hover{transform:translateY(-2px)}
+.pri{background:#8be6fa;color:#03121a;border:0;padding:13px 24px}
+.pri:hover{background:#b6f1ff}
+#info{position:fixed;z-index:4;right:5vw;top:70px;width:min(300px,86vw);padding:18px;border-radius:16px;background:#0b1018d9;border:1px solid #ffffff1a;backdrop-filter:blur(18px);overflow-wrap:anywhere;font-size:13px}
+#info button{padding:7px 11px;margin:3px 3px 0 0}
+#load{position:fixed;inset:0;z-index:9;background:#030507;display:grid;place-content:center;text-align:center;gap:10px;padding:24px;transition:opacity 1s .2s,visibility 1s .2s}
+#load b{letter-spacing:.5em;font-size:13px;font-weight:600;margin-right:-.5em}
+#pc{font-size:clamp(70px,14vw,150px);font-weight:200;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+#pc::after{content:'%';font-size:.28em;color:#6fd6f0;margin-left:6px;letter-spacing:0}
+#ldb{width:min(280px,70vw);height:1px;background:#ffffff1f;margin:6px auto}
+#fill{display:block;height:100%;background:#6fd6f0;box-shadow:0 0 12px #6fd6f0;transform:scaleX(0);transform-origin:left;transition:transform .5s}
+#task{font-size:12px;margin:0}
+.ready #load{opacity:0;visibility:hidden}
+.qs{font-size:22px;color:#f5f7fa;margin:12px 0}
+.body{color:#9aa5b5;line-height:1.7}
+header a{color:#7c889a;text-decoration:none;letter-spacing:0;font-weight:400;margin-left:22px;pointer-events:auto;transition:color .3s}
+header a:hover{color:#fff}
+#rail{position:fixed;z-index:3;right:3vw;top:50%;translate:0 -50%;display:flex;flex-direction:column;border-right:1px solid #ffffff26;transition:opacity .6s}
+#rail.hide{opacity:0;visibility:hidden}
+#rail button{border:0;border-right:2px solid transparent;border-radius:0;background:none;backdrop-filter:none;color:#69758a;padding:12px 10px;text-align:right}
+#rail button.on{color:#fff;border-color:#6fd6f0}
+#rail i{position:absolute;right:-3px;width:5px;height:16.66%;top:calc(var(--s,0)*16.66%);background:#6fd6f0;box-shadow:0 0 12px #6fd6f0;transition:top .8s cubic-bezier(.4,0,.2,1)}
+#lead{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;fill:none;stroke:#bfe9f5aa}#lead text{fill:#eaf6fb;stroke:none;font-size:13px}
+#bloch{display:block;width:200px;height:200px;margin:8px 0;touch-action:none}
+.body button{padding:7px 12px;margin:0 4px 6px 0}
+#pb{height:3px;background:#ffffff1a;border-radius:3px;margin:8px 0;width:200px;overflow:hidden}
+#pb i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6fd6f0,#3f9dff);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+#note{position:fixed;z-index:3;left:5vw;top:76px;max-width:280px;font-size:13px;display:none}
+/* live temperature readout */
+#temp{position:fixed;z-index:3;left:7vw;bottom:26px;pointer-events:none;color:hsl(var(--h) 85% 72%);transition:opacity .7s;font-variant-numeric:tabular-nums}
+#temp.hide{opacity:0}
+#temp span{display:block;font-size:11px;color:#7c889a;letter-spacing:.04em}
+#tv{font-size:clamp(38px,4.6vw,66px);font-weight:200;letter-spacing:-.05em;line-height:1.1;text-shadow:0 0 30px hsl(var(--h) 85% 60% / .45)}
+#temp em{font-style:normal;font-size:15px;margin-left:6px;font-weight:400}
+#tl{display:block;font-style:normal;font-size:12px;color:#8693a6;min-height:1.5em}
+#tb{width:190px;height:2px;background:#ffffff1a;margin-top:8px}
+#tf{display:block;height:100%;width:calc(var(--u)*100%);background:hsl(var(--h) 85% 62%);box-shadow:0 0 10px hsl(var(--h) 85% 60%)}
+/* atmosphere */
+#vig{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 50%,#030507cc 100%)}
+#grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.06;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr .6s steps(3) infinite}
+@keyframes gr{to{background-position:160px 80px}}
+#dot,#ring{position:fixed;top:0;left:0;z-index:10;pointer-events:none;display:none;border-radius:50%}
+#dot{width:6px;height:6px;margin:-3px;background:#bff3ff}
+#ring{width:38px;height:38px;margin:-19px;border:1px solid #6fd6f099;transition:scale .35s cubic-bezier(.2,.8,.2,1),background .35s}
+#ring.hot{scale:1.7;background:#6fd6f01a}#ring.dn{scale:.7}
+@media(pointer:fine){.fx,.fx *{cursor:none!important}.fx #dot,.fx #ring{display:block}}
+.free main,.free header a,.free #stageNav,.free #chap{display:none}
+.free{overflow:hidden}.free canvas{touch-action:none}.free #note{display:block}
+.free #rail{opacity:1;visibility:visible}.free #info{top:auto;bottom:215px;right:auto;left:5vw}
+#exit{display:none}.free #exit{display:inline}
+#beams{position:fixed;inset:-20% -10% 30%;z-index:1;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 186deg at 50% -8%,#9fdcff00 0 2deg,#9fdcff12 3deg 3.5deg,#9fdcff00 5deg 8deg);-webkit-mask:linear-gradient(#000,transparent 75%);mask:linear-gradient(#000,transparent 75%);transition:opacity 4s 1.2s;animation:sway 16s ease-in-out infinite alternate}
+@keyframes sway{to{transform:rotate(2.5deg)}}
+.ready #beams{opacity:.5}.free #beams,.bp #beams{opacity:.12}
+.free #lab{display:none}
+.bp #world{background:linear-gradient(#0c3a6b66 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#0c3a6b66 1px,transparent 1px) 0 0/48px 48px,#04162b}
+#bp{position:fixed;inset:0;z-index:2;pointer-events:none;display:none}.bp #bp{display:block}
+.bpl{position:absolute;font-size:12px;color:#bfe9f5;white-space:nowrap;padding-left:74px}
+.bpl::before{content:'';position:absolute;left:0;top:50%;width:66px;height:1px;background:#6fd6f099}
+.bpl s{text-decoration:none;color:#7c889a;margin-left:8px}
+#tdrag{display:none;width:190px;margin-top:10px;accent-color:#6fd6f0;pointer-events:auto}.free #tdrag{display:block}.free #temp{pointer-events:auto}
+#mis{position:fixed;z-index:4;right:7vw;top:22px;width:240px;padding:14px 16px;border:1px solid #ffffff1a;border-radius:12px;background:#0b1018d9;backdrop-filter:blur(14px);font-size:13px;display:none;transition:border-color .4s,box-shadow .6s}
+.free #mis{display:block}#mis.ok{border-color:#6fd6f0;box-shadow:0 0 40px #6fd6f044}#mis b{display:block;font-weight:600;margin-bottom:4px}#mis p{margin:0;font-size:12px}
+#iText b{color:#7fcfe8;font-weight:600;margin-right:6px}
+#c13 h2{font-size:clamp(30px,4vw,56px)}#c13 .t>.c{max-width:520px}#c13 .body b{display:block;white-space:nowrap;font-size:15px;font-weight:700;letter-spacing:.4em;color:#fff;margin-top:6px}
+#c13 .t{justify-content:space-between;padding:22vh 7vw 9vh}
+.acts{display:flex;gap:10px;flex-wrap:wrap;opacity:0;pointer-events:none;transition:opacity .9s 1s}.on .acts{opacity:1;pointer-events:auto}
+#c13{min-height:calc(var(--len)*1.5)}
+body.qf{overflow:hidden}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
+#qfull{position:fixed;z-index:9;left:0;right:0;bottom:0;padding:40px 7vw 26px;display:none;text-align:center;background:linear-gradient(transparent,#030507ee 40%)}
+.qf #qfull{display:block}.qf #bloch{position:fixed;inset:0;width:100vw!important;height:100vh!important;z-index:8;margin:0;background:#030507f2}
+#qfull button{margin:3px}#qd{color:#9aa5b5;margin:6px auto 10px;max-width:560px;min-height:3em}
+#qx{position:fixed;z-index:10;top:22px;right:7vw;display:none}.qf #qx{display:block}
+#vig{opacity:.7;transition:opacity 2.5s}.end #vig{opacity:1}.end #beams{opacity:.04!important}
+#hv{position:fixed;top:0;left:0;z-index:5;pointer-events:none;padding:6px 10px;border-radius:8px;background:#0b1018e6;border:1px solid #6fd6f044;font-size:12px;white-space:nowrap}
+#con{position:fixed;z-index:3;top:22px;left:50%;translate:-50% 0;display:none;gap:22px;font-size:11px;color:#7c889a;font-variant-numeric:tabular-nums;white-space:nowrap;padding:8px 16px;border:1px solid #ffffff14;border-radius:8px;background:#0b1018b3;backdrop-filter:blur(10px)}
+#con b{color:#cfe9f2;font-weight:400}.free #con{display:flex}
+body.th #temp::after{content:'Educational visualisation, not a thermal simulation';display:block;font-size:11px;color:#7c889a;margin-top:6px;max-width:240px}
+.pk{display:none}.photo .pk{display:inline-block}
+.photo nav>button:not(.pk),.photo nav>span,.photo main,.photo header,.photo #chap,.photo #rail,.photo #temp,.photo #con,.photo #mis,.photo #info,.photo #note,.photo #grain,.photo #beams{display:none!important}
+@media(max-width:800px){.free #con{display:none}}
+nav{transition:opacity .5s}
+body[data-mode=bare] nav,body[data-mode=qubit] nav{opacity:0;visibility:hidden;pointer-events:none}
+body.free nav{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+body[data-mode=guided]:not(.free) :is(#out,#in,#bpb,#th,#xr,#ph,#view,#cutb){display:none}
+@media(max-width:800px){#c13 .t{padding:0 24px 56px;justify-content:flex-end;gap:22px}}
+@media(min-width:801px){section:not(.hero):not(#c13) .t{padding-bottom:20vh}}
+@media(max-height:800px){#temp span,#tl,#tb{display:none}#tv{font-size:34px}}
+@media(max-width:800px){#info{max-height:40vh;overflow:auto}#note{max-width:60vw}header a{display:none}#rail{right:6px;top:34%}#rail button{padding:6px;font-size:10px}#bloch{width:140px;height:140px}.t{justify-content:flex-end;padding:0 24px 80px;background:linear-gradient(transparent 40%,#030507e6 72%)}.t>.c{max-width:none}header{left:24px}#chap{right:24px}nav{right:16px}h1,h2{font-size:36px}#temp{left:24px;top:56px;bottom:auto}#tv{font-size:30px}#tl,#tb{display:none}.free #info{bottom:80px}}
+@media(prefers-reduced-motion:reduce){.t,canvas,#load,.w>span,.c>small,.c>.body{transition:none}#grain,.hero small::after,.hero h1 .w>span{animation:none}}
+</style>
+</head>
+<body>
+<div id="load"><b>Q / LAB</b><div id="pc">0</div><div id="ldb"><i id="fill"></i></div><p id="task">Loading 3D library</p><button id="retry" hidden>Retry</button></div>
+<div id="world"></div><div id="vig"></div><div id="grain"></div><div id="bar"></div><header>Q / LAB<a href="#c2">Machine</a><a href="#c5">Thermal stages</a><a href="#c12">Qubit lab</a></header><div id="rail" class="hide"></div><svg id="lead"><path/><circle r="3"/><text/><text opacity=".65"/></svg><div id="note"></div><div id="chap"></div><div id="bp"></div><div id="con"></div><div id="hv" hidden></div><div id="mis"></div><div id="beams"></div>
+<div id="temp" class="hide"><span>Temperature inside the cryostat</span><b id="tv">300</b><em>K</em><i id="tl"></i><div id="tb"><u id="tf"></u></div><input id="tdrag" type="range" min="0" max="1000" value="0" aria-label="Temperature, 300 K to 10 mK"></div>
+<main id="main"></main>
+<aside id="info" hidden data-lenis-prevent><button id="close">Back to full view</button><h3 id="iName"></h3><p id="iText"></p><button id="fFocus">Focus</button><button id="fIso">Isolate</button><button id="fStage">Parent stage</button><button id="fAll">Restore all</button><button id="fFull">Full assembly</button></aside>
+<nav><span id="stageNav" hidden><button id="prev">Previous stage</button> <span id="count"></span> <button id="next">Next stage</button></span><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="lab">Lab mode</button><button id="th">Thermal</button><button id="ph">Photo</button><button id="shot" class="pk">Capture</button><button id="lp" class="pk">Light: Studio</button><button id="pexit" class="pk">Exit photo</button><button id="cutb">Cutaway</button><button id="bpb">Blueprint</button><button id="xr">X-ray</button><button id="snd">Sound off</button><button id="home">Reset view</button><button id="exit">Return to journey</button><button id="view">Switch view</button></nav>
+<i id="dot"></i><i id="ring"></i><div id="qfull"><div id="qs2" style="font-size:16px;color:#f5f7fa"></div><div id="qd"></div><button data-g="X">X</button><button data-g="Y">Y</button><button data-g="Z">Z</button><button data-g="H">H</button><button data-g="S">S</button><button data-g="T">T</button><button data-g="Measure">Measure</button><button data-g="Reset">Reset</button></div><button id="qx">Close</button>
+<script type="module">
+const $=s=>document.querySelector(s),root=document.documentElement;
+const STAGES=['Stage_300K_TopFlange','Stage_50K','Stage_4K','Stage_Still_800mK','Stage_ColdPlate_100mK','Stage_MXC_10mK'];
+// Kelvin target and caption for each thermal stage (300 K, 50 K, 4 K, 800 mK, 100 mK, 10 mK)
+const TS=[300,50,4,.8,.1,.01],TL=['Room temperature, 27 °C','−223 °C, pulse-tube cooled','Near the boiling point of liquid helium','Colder than deep space (2.7 K)','A tenth of a kelvin','About 270 times colder than deep space'];
+let tt=300,tn=300,pv=0,mx=0,my=0,trailReset=()=>{};
+const prog=v=>{pv=Math.max(pv,v);$('#pc').textContent=Math.round(pv*100);$('#fill').style.transform=`scaleX(${pv})`};
+// [label, heading, text, exploded, focus (-1 whole, -2 all stages, 0–5 stage), distance, yaw, pitch]
+const CH=[
+['Q / LAB','The future is not binary.','Discover the machine that brings quantum computing to life.<br><br><small>Scroll to explore</small>',0,-1,1.55,0,.06],
+['The machine','A different way to compute.','Classical computers use bits. Quantum computers use qubits, which follow the rules of quantum mechanics.',0,-1,1.1,.35,.08],
+['Cryostat','Inside the coldest machine.','A cutaway opens the vacuum enclosure and the nested radiation shields to reveal the thermal stages inside.',0,-2,1.25,.55,.04],
+['Chandelier','At the heart of the machine.','Thermal stages, wiring, thermal links and heat switches together create the environment for quantum hardware.',0,-2,.95,.1,-.05],
+['Exploded view','Every layer has a purpose.','The vacuum can and shields slide away, the pulse tube lifts clear and the thermal stages separate. Click any part to inspect it.',1,-1,1.15,.1,.1],
+['300 K','The outer interface.','The top flange sits at room temperature. It is where the outside world connects to the cryostat.',1,0,1.7,.4,.45],
+['50 K','The first thermal layer.','This stage intercepts heat before it can reach colder parts. Many dry refrigerators cool it with a pulse-tube cooler.',1,1,1.6,-.35,.2],
+['4 K','Deeper into the cold.','A second intercept below 50 K. It is a common home for the first stage of readout amplification.',1,2,1.6,.45,.15],
+['Still · 800 mK','Closer to the quantum regime.','Here helium-3 preferentially evaporates from the helium mixture, keeping the cooling cycle circulating.',1,3,1.55,-.5,.1],
+['Cold plate · 100 mK','Thermal anchoring.','An intermediate plate where wiring and hardware can shed heat before reaching the coldest stage.',1,4,1.5,.3,.3],
+['MXC · 10 mK','The coldest destination.','In the mixing chamber, helium-3 crossing into a helium-4-rich phase absorbs heat. Superconducting processors are mounted at this level.',1,5,1.3,-.2,-.08],
+['Assembled','One machine. Thousands of details.','A complex system designed to create the conditions required for quantum computation.',0,-1,1.4,-.3,.08],
+['Qubit lab','Beyond classical bits.','A qubit’s state is an arrow on the Bloch sphere. Up is 0, down is 1. Gates rotate it; measuring snaps it to one end.<canvas id="bloch" width="400" height="400" role="img" aria-label="Bloch sphere"></canvas><div id="qs"></div><div id="qp"></div><div id="pb"><i></i></div>'+['X','Y','Z','H','S','T','Measure','Reset'].map(g=>`<button data-g="${g}">${g}</button>`).join('')+'<button id="qexp">Full screen</button><br><small>A one-qubit simulation, not the physical processor.</small>',0,-1,1.7,.5,.1],
+['Closing','The next era of computing begins at the quantum scale.','<b>Q / LAB</b>',0,-1,1.9,0,.05]];
+// Headlines reveal word by word.
+const split=t=>t.split(' ').map((w,k)=>`<span class="w"><span style="--i:${k}">${w}</span></span>`).join(' ');
+$('#main').innerHTML=CH.map((c,i)=>`<section id="c${i}" class="${i?'off':'hero on'}"><div class="t"><div class="c">${i&&c[4]>=0?`<small>${c[4]+1} of 6, ${c[0]}</small>`:''}<${i?'h2':'h1'}>${split(c[1])}</${i?'h2':'h1'}><div class="body">${c[2]}</div></div>${i==CH.length-1?'<div class="acts"><button id="enter" class="pri">Explore the machine</button><button id="qlab">Enter the qubit lab</button><button id="again">Start again</button></div>':''}</div></section>`).join('');
+const secs=[...document.querySelectorAll('section')];
+let lenis=null;
+const go=i=>{const el=secs[Math.max(0,Math.min(secs.length-1,i))];lenis?lenis.scrollTo(el,{duration:1.8}):el.scrollIntoView({behavior:'smooth'})};
+$('#again').onclick=()=>go(0);
+$('#retry').onclick=()=>location.reload();
+
+// Cursor ring and magnetic buttons (fine pointers only).
+const fine=matchMedia('(pointer:fine)').matches,cur={x:innerWidth/2,y:innerHeight/2,rx:innerWidth/2,ry:innerHeight/2};
+addEventListener('pointermove',e=>{
+  mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;cur.x=e.clientX;cur.y=e.clientY;
+  if(!fine)return;document.body.classList.add('fx');
+  const b=e.target.closest?.('button,a');$('#ring').classList.toggle('hot',!!b);
+  if(b&&b.tagName=='BUTTON'&&!b.closest('#rail')){const r=b.getBoundingClientRect();b.style.translate=`${(e.clientX-r.left-r.width/2)*.18}px ${(e.clientY-r.top-r.height/2)*.28}px`}
+});
+addEventListener('pointerout',e=>{const b=e.target.closest?.('button');if(b)b.style.translate=''});
+addEventListener('pointerdown',()=>$('#ring').classList.add('dn'));addEventListener('pointerup',()=>$('#ring').classList.remove('dn'));
+if(fine)(function tick(){cur.rx+=(cur.x-cur.rx)*.17;cur.ry+=(cur.y-cur.ry)*.17;$('#dot').style.transform=`translate(${cur.x}px,${cur.y}px)`;$('#ring').style.transform=`translate(${cur.rx}px,${cur.ry}px)`;requestAnimationFrame(tick)})();
+
+// Lenis smooth scrolling. Falls back to native scrolling if the CDN is unreachable. Tune duration (higher = floatier) and wheelMultiplier (lower = less sensitive).
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)import('https://cdn.jsdelivr.net/npm/lenis@1.1.18/+esm').then(({default:Lenis})=>{
+  lenis=new Lenis({duration:1.3,easing:t=>Math.min(1,1.001-2**(-10*t)),wheelMultiplier:.85,smoothWheel:true,anchors:true});
+  const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf);
+  // Lab mode and the full-screen Bloch sphere use the wheel themselves, so Lenis pauses there.
+  new MutationObserver(()=>{const b=document.body.classList;b.contains('free')||b.contains('qf')?lenis.stop():lenis.start()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+}).catch(e=>console.warn('Lenis unavailable, using native scrolling',e));
+
+// Qubit: complex amplitudes [re,im]. The Bloch vector is derived from them.
+const R=Math.SQRT1_2,mul=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],add=(p,q)=>[p[0]+q[0],p[1]+q[1]];
+const O=[0,0],I=[1,0],GATES={X:[O,I,I,O],Y:[O,[0,-1],[0,1],O],Z:[I,O,O,[-1,0]],H:[[R,0],[R,0],[R,0],[-R,0]],S:[I,O,O,[0,1]],T:[I,O,O,[R,R]]};
+const AXES={X:[[1,0,0],Math.PI],Y:[[0,1,0],Math.PI],Z:[[0,0,1],Math.PI],H:[[R,0,R],Math.PI],S:[[0,0,1],Math.PI/2],T:[[0,0,1],Math.PI/4]};
+const bloch=([a,b])=>{const c=mul([a[0],-a[1]],b);return [2*c[0],2*c[1],a[0]**2+a[1]**2-b[0]**2-b[1]**2]};
+const turn=(v,[k,t],f)=>{const c=Math.cos(t*f),n=Math.sin(t*f),d=k[0]*v[0]+k[1]*v[1]+k[2]*v[2];return [0,1,2].map(i=>v[i]*c+(k[(i+1)%3]*v[(i+2)%3]-k[(i+2)%3]*v[(i+1)%3])*n+k[i]*d*(1-c))};
+let psi=[I,O],draw=()=>{},job=0;
+const num=([r,i])=>`${r.toFixed(2)}${i<-.005?' − ':' + '}${Math.abs(i).toFixed(2)}i`;
+const report=note=>{const z=bloch(psi)[2];$('#qs').textContent=`${note}: (${num(psi[0])})|0⟩ + (${num(psi[1])})|1⟩`;$('#qp').textContent=`P(0) = ${Math.round((1+z)*50)}%   P(1) = ${Math.round((1-z)*50)}%`;$('#pb i').style.width=(1+z)*50+'%';$('#qs2').textContent=$('#qs').textContent+'   '+$('#qp').textContent};
+const GD={X:'X turns the arrow half a turn about the X axis, swapping |0⟩ and |1⟩.',Y:'Y turns the arrow half a turn about the Y axis.',Z:'Z turns the arrow half a turn about the vertical axis. It changes the phase of |1⟩ but not the probabilities.',H:'Hadamard turns |0⟩ into an equal superposition of |0⟩ and |1⟩, pointing at the equator.',S:'S is a quarter turn about the vertical axis, a phase gate.',T:'T is an eighth of a turn about the vertical axis.',Measure:'Measuring snaps the arrow to the top or the bottom, with the probabilities shown.',Reset:'Reset returns the qubit to |0⟩.'};
+const run=n=>{const from=bloch(psi),g=GATES[n];let note=n+' applied';$('#qd').textContent=GD[n];
+  if(g)psi=[add(mul(g[0],psi[0]),mul(g[1],psi[1])),add(mul(g[2],psi[0]),mul(g[3],psi[1]))];
+  else if(n=='Reset'){psi=[I,O];trailReset()}
+  else{const one=Math.random()>(1+from[2])/2;psi=one?[O,I]:[I,O];note='Measured '+(one?1:0)}
+  report(note);const id=++job,start=performance.now(),step=now=>{if(id!=job)return;const f=Math.max(0,Math.min(1,(now-start)/700));draw(f<1&&g?turn(from,AXES[n],f):bloch(psi));if(f<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+document.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>run(e.dataset.g));report('Start');
+
+async function library(){
+  const sets=[['three','three/addons/loaders/GLTFLoader.js','three/addons/environments/RoomEnvironment.js'],
+  ...[['https://esm.sh/three@0.160.0',''],['https://cdn.jsdelivr.net/npm/three@0.160.0','/+esm']].map(([u,s])=>[u+s,u+'/examples/jsm/loaders/GLTFLoader.js'+s,u+'/examples/jsm/environments/RoomEnvironment.js'+s])];
+  for(const set of sets){
+    try{return await Promise.race([Promise.all(set.map(u=>import(u))),new Promise((_,r)=>setTimeout(()=>r(Error('timeout')),12000))]);}
+    catch(e){console.warn('Library source failed',set[0],e)}
+  }
+  throw Error('Three.js could not be loaded from any CDN. Check your connection.');
+}
+
+// Reads only the JSON header of a GLB (the stream is cancelled afterwards), so the exploded and cutaway files give us data without downloading their geometry.
+async function glbJson(url){
+  const rd=(await fetch(url)).body.getReader();let buf=new Uint8Array(0),need=0;
+  for(;;){const {done,value}=await rd.read();if(value){const n=new Uint8Array(buf.length+value.length);n.set(buf);n.set(value,buf.length);buf=n}
+    if(!need&&buf.length>=20)need=20+new DataView(buf.buffer).getUint32(12,true);
+    if(done||(need&&buf.length>=need))break}
+  rd.cancel().catch(()=>{});return JSON.parse(new TextDecoder().decode(buf.subarray(20,need)));
+}
+async function boot(){
+const [T,{GLTFLoader},{RoomEnvironment}]=await library();prog(.06);
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.25:1.75));
+renderer.toneMapping=T.ACESFilmicToneMapping;
+$('#world').append(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.01,1000);
+scene.environment=new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+const light=(c,i,x,y,z)=>{const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)};
+light(0xffffff,.9,3,5,4);light(0x3f9dff,3,-5,2,-4);light(0x62e0ff,1.2,5,0,-3);
+
+const MODEL='./assets/models/quantum_computer_v5_architecture';
+const CUTMESH=['Vacuum_Enclosure__Outer_Vacuum_Can','Radiation_Shields__Shield_50K','Radiation_Shields__Shield_4K','Radiation_Shields__Shield_Still'];
+const gl=await new GLTFLoader().loadAsync(MODEL+'.glb',e=>{if(e.total)prog(.06+.88*e.loaded/e.total);$('#task').textContent=`Loading the machine: ${(e.loaded/1048576).toFixed(1)} MB`}).catch(e=>{throw Error('quantum_computer_v5_architecture.glb failed to load: '+e.message)});
+// Exploded transform of every cryostat mesh, and the cutaway's section extents, both read from the GLB headers.
+const exNodes={},cutMax={};
+try{(await glbJson(MODEL+'_exploded.glb')).nodes.forEach(n=>{if('mesh' in n)exNodes[n.name]=n})}
+catch(err){console.warn('Exploded header unreadable, loading the full file instead',err);(await new GLTFLoader().loadAsync(MODEL+'_exploded.glb')).scene.traverse(o=>{if(o.isMesh)exNodes[o.name]={matrix:o.matrix.elements.slice()}})}
+try{const j=await glbJson(MODEL+'_cutaway.glb');j.nodes.forEach(n=>{if('mesh' in n&&CUTMESH.includes(n.name))cutMax[n.name]=Math.max(...j.meshes[n.mesh].primitives.map(p=>j.accessors[p.attributes.POSITION].max[2]))})}
+catch(err){console.warn('Cutaway header unavailable, using the default section',err)}
+prog(1);
+const box=o=>new T.Box3().setFromObject(o);
+const cutU={value:1};
+const A=(()=>{
+  const root=gl.scene,group=new T.Group();group.add(root);scene.add(group);group.updateMatrixWorld(true);
+  const nodes=STAGES.map(n=>root.getObjectByName(n)),meshes=[];
+  nodes.forEach((n,i)=>n?n.traverse(o=>o.userData.stage=i):console.warn('Missing node',STAGES[i]));
+  root.traverse(o=>{if(!o.isMesh)return;
+    let q=o.parent,cryo=false;while(q){if(q.name==='Cryostat_Assembly'){cryo=true;break}q=q.parent}
+    o.userData.cryo=cryo;o.userData.env=!cryo;o.userData.shell=CUTMESH.includes(o.name);
+    const dark=/^Floor/.test(o.name),copy=m=>{const c=m.clone();if(dark){c.color.multiplyScalar(.07);c.metalness=0;c.roughness=1;c.envMapIntensity=.1}
+      // Cutaway: an angular wedge facing +z is discarded from the four shells. The wedge width is read from the cutaway GLB.
+      if(o.userData.shell){c.side=T.DoubleSide;c.customProgramCacheKey=()=>'cutaway';c.onBeforeCompile=sh=>{sh.uniforms.uCut=cutU;
+        sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>','#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
+        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;varying vec3 vWp;').replace('void main() {','void main() {\nif(vWp.z>uCut*length(vWp.xz))discard;')}}
+      c.userData={o:m.opacity,t:m.transparent,e:c.emissive?.clone(),d:m.depthWrite};return c};
+    o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);meshes.push(o)});
+  return {group,nodes,meshes};
+})();
+const M=[A];
+const AB=box(A.group);
+// Cutaway wedge: ratio of the cut shells' max z to the full shells' max z gives cos(half-angle).
+const fr=CUTMESH.map(n=>{const o=A.meshes.find(m=>m.name==n);return cutMax[n]&&o?cutMax[n]/box(o).max.z:null}).filter(v=>v);
+const cutFrac=fr.length?fr.reduce((a,b)=>a+b)/fr.length:Math.sin(Math.PI/9),cutPhi=Math.acos(T.MathUtils.clamp(cutFrac,.05,1));
+// Both exports share one origin. Verified offline: every one of the 284 cryostat meshes matches by name, vertex count and bounds, and the exploded file only adds a Y translation per mesh.
+const nodeTRS=n=>{const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(1,1,1);
+  if(n.matrix)new T.Matrix4().fromArray(n.matrix).decompose(p,q,s);else{if(n.translation)p.fromArray(n.translation);if(n.rotation)q.fromArray(n.rotation);if(n.scale)s.fromArray(n.scale)}return {p1:p,q1:q,s1:s}};
+// Meshes that share a parent and an exploded offset move as one rigid group. Timing: [delay, width] in explosion progress.
+// Order: pulse tube lifts and the vacuum can and shields slide down first, then the stages rise from the top.
+const TLM={'Vacuum_Enclosure':[0,.3],'Radiation_Shields|-3.6':[.08,.3],'Radiation_Shields|-2.4':[.16,.3],'Radiation_Shields|-1.2':[.24,.3],'Pulse_Tube_Assembly':[.05,.4],
+  'Stage_300K_TopFlange':[.3,.38],'Stage_50K':[.38,.38],'Stage_4K':[.46,.38],'Stage_Still_800mK':[.54,.38],'Stage_ColdPlate_100mK':[.62,.38],'Stage_MXC_10mK':[0,1],
+  'PT_Thermal_Links|2.2':[.38,.38],'PT_Thermal_Links|1.65':[.46,.38],'Heat_Switches|1.375':[.5,.38],'Heat_Switches|0.55':[.62,.38]};
+const GM=new Map();let warned=false;
+A.meshes.forEach(o=>{if(!o.userData.cryo)return;const n=exNodes[o.name];if(!n){console.warn('No exploded counterpart for',o.name);return}
+  const t=nodeTRS(n);if(!warned&&(t.p1.x||t.p1.z||Math.abs(t.q1.w-1)>1e-6||Math.abs(t.s1.x-1)>1e-6)){warned=true;console.warn('Exploded transform is not a pure Y translation; only the translation is animated.')}
+  const y=+t.p1.y.toFixed(4),key=o.parent.name+'|'+y;let g=GM.get(key);
+  if(!g){const [d,w]=TLM[key]||TLM[o.parent.name]||[0,1];g={key,par:o.parent.name,nodes:[],p1:new T.Vector3(0,y,0),d,w,base:new T.Box3(),box:new T.Box3()};GM.set(key,g)}
+  o.userData.p0=o.position.clone();g.nodes.push(o);g.base.union(box(o))});
+const G=[...GM.values()].sort((a,b)=>{const i=STAGES.indexOf(a.par),j=STAGES.indexOf(b.par);return (i<0?99:i)-(j<0?99:j)});
+G.forEach(g=>g.box.copy(g.base));
+if(G.slice(0,6).some((g,i)=>g.par!==STAGES[i]))console.warn('Stage groups are not uniform; stage framing may be off');
+const STB=G.slice(0,6).map(g=>g.box),WB=AB.clone(),CORE=new T.Box3(),ALL=new T.Box3(),XB=new T.Box3();
+const ss=T.MathUtils.smoothstep,ov=new T.Vector3(),dv=new T.Vector3();
+const applyEx=x=>{CORE.makeEmpty();ALL.makeEmpty();G.forEach((g,i)=>{ov.copy(g.p1).multiplyScalar(ss(x,g.d,g.d+g.w));g.nodes.forEach(n=>n.position.copy(n.userData.p0).add(ov));g.box.copy(g.base).translate(ov);ALL.union(g.box);if(i<6)CORE.union(g.box)});
+  WB.copy(ALL);const ev=1-ss(x,.02,.22);WB.min.min(dv.lerpVectors(ALL.min,AB.min,ev));WB.max.max(dv.lerpVectors(ALL.max,AB.max,ev))};
+applyEx(1);XB.copy(ALL);applyEx(0);
+const tb=new T.Box3(),t2=new T.Box3(),tv=new T.Vector3(),t3=new T.Vector3();
+// Bounding box of a stage (or the whole machine, j<0) at explosion value x, for camera framing without moving anything.
+const exBox=(j,x)=>{const at=g=>t2.copy(g.base).translate(t3.copy(g.p1).multiplyScalar(ss(x,g.d,g.d+g.w)));
+  if(j>=0)return tb.copy(at(G[j]));
+  tb.makeEmpty();G.forEach(g=>tb.union(at(g)));const ev=1-ss(x,.02,.22);tb.min.min(tv.lerpVectors(tb.min,AB.min,ev));tb.max.max(tv.lerpVectors(tb.max,AB.max,ev));return tb};
+// The *_stageN materials export as plain white metal. Borrow the colour of the same-named base material (display only).
+const palette=new Map(),each=fn=>M.forEach(m=>m.meshes.forEach(o=>[].concat(o.material).forEach(fn)));
+each(x=>{if(!/_stage\d$/.test(x.name))palette.set(x.name,x.color)});
+each(x=>{const c=palette.get(x.name.replace(/_stage\d$/,''));if(c&&/_stage\d$/.test(x.name))x.color.copy(c)});
+each(x=>{if(x.color){const h={};x.color.getHSL(h);if(h.l>.5)x.color.setHSL(h.h,h.s,.5)}if('envMapIntensity' in x)x.envMapIntensity=Math.min(x.envMapIntensity,.65)});
+const span=AB.getSize(new T.Vector3()).length();camera.near=span/500;camera.far=span*20;
+
+const MOVE=[[1.2,1.05,-.35,.1,.02,.08,0,0],[1.3,.95,.2,.9,.1,.16,.05,0],[1.5,1.15,.9,.3,.18,0,.1,0],[1.15,.7,-.5,.6,-.12,.08,-.12,.12],[1.2,1.3,.6,0,.08,.14,0,0],
+[1.9,1.35,.7,.2,.65,.38,0,0],[1.8,1.3,-.8,-.2,.3,.14,0,0],[1.7,1.2,.2,.9,.1,.22,0,0],[1.7,1.2,-.9,-.3,.05,.18,0,0],[1.7,1.15,.1,.6,.45,.22,0,0],[1.8,.95,-.7,.2,.12,-.16,.2,-.1],
+[1.25,1.45,.2,-.4,-.05,.1,0,0],[1.8,1.8,.4,.9,.1,.1,0,0],[1.15,1.75,-.4,.35,0,.1,0,.03]];
+const br=new T.WebGLRenderer({canvas:$('#bloch'),antialias:true,alpha:true});br.setSize(400,400,false);
+const bs=new T.Scene(),bc=new T.PerspectiveCamera(35,1,.1,20),ball=new T.Group();bc.position.set(2.9,1.6,2.9);bc.lookAt(0,0,0);bs.add(ball);
+const to3=([x,y,z])=>new T.Vector3(y,z,x),path=(p,o)=>ball.add(new T.Line(new T.BufferGeometry().setFromPoints(p.map(to3)),new T.LineBasicMaterial({color:0x8fb8cc,transparent:true,opacity:o})));
+ball.add(new T.Mesh(new T.SphereGeometry(1,32,24),new T.MeshBasicMaterial({color:0x4aa8d0,transparent:true,opacity:.09,depthWrite:false})));
+path([...Array(65)].map((_,i)=>[Math.cos(i*Math.PI/32),Math.sin(i*Math.PI/32),0]),.6);
+[[1,0,0],[0,1,0],[0,0,1]].forEach(a=>path([a.map(n=>-n),a],.35));
+for(const [t,p] of [['X',[1.25,0,0]],['Y',[0,1.25,0]],['|0⟩',[0,0,1.25]],['|1⟩',[0,0,-1.25]],['Z',[0,.2,1.1]]]){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#fff';g.font='30px sans-serif';g.textAlign='center';g.fillText(t,32,42);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));sp.position.copy(to3(p));sp.scale.setScalar(.35);ball.add(sp)}
+const arrow=new T.ArrowHelper(new T.Vector3(0,1,0),new T.Vector3(),1,0x6fd6f0,.18,.1),tip=new T.Mesh(new T.SphereGeometry(.05),new T.MeshBasicMaterial());ball.add(arrow,tip);
+const TR=90,tpos=new Float32Array(TR*3),tgeo=new T.BufferGeometry();tgeo.setAttribute('position',new T.BufferAttribute(tpos,3));tgeo.setDrawRange(0,0);let tc=0;
+ball.add(new T.Line(tgeo,new T.LineBasicMaterial({color:0x6fd6f0,transparent:true,opacity:.8})));trailReset=()=>{tc=0};
+draw=v=>{const d=to3(v).normalize();arrow.setDirection(d);tip.position.copy(d);
+  if(tc<TR)tc++;else tpos.copyWithin(0,3);tpos.set([d.x,d.y,d.z],(tc-1)*3);tgeo.setDrawRange(0,tc);tgeo.attributes.position.needsUpdate=true;br.render(bs,bc)};draw(bloch(psi));
+$('#bloch').onpointermove=e=>{if(e.buttons){ball.rotation.y+=e.movementX*.01;br.render(bs,bc)}};
+// Full-screen Bloch sphere: the canvas moves to the body and resizes.
+const fit=()=>{const f=document.body.classList.contains('qf'),w=f?innerWidth:400,h=f?innerHeight:400;br.setSize(w,h,false);bc.aspect=w/h;bc.updateProjectionMatrix();bc.position.set(2.9,1.6,2.9).multiplyScalar(f?(w<h?1.7:1.25):1);bc.lookAt(0,0,0);br.render(bs,bc)};
+$('#qexp').onclick=()=>{document.body.classList.add('qf');document.body.append($('#bloch'));fit()};
+$('#qx').onclick=()=>{document.body.classList.remove('qf');$('#qs').before($('#bloch'));fit()};
+let exScroll=0,exs=0,exOv=null,settled=1,exApplied=-1,cutScroll=0,cn=0,cOv=null,cSet=1;
+const CUTP=(sg,r)=>sg<2?0:sg==2?ss(r,.08,.6):sg<11?1:sg==11?1-ss(r,.78,.98):0;
+const EXP=(sg,r)=>sg<4?0:sg==4?ss(r,.04,.72):sg<11?1:sg==11?1-ss(r,.04,.72):0;
+let seg=0,hold=0,travel=0,zoom=1,spot=new T.Vector3(),yaw=0,drag=null,picked=null,current=-1;
+let free=null,fs=-1,iso=false,blue=false,xray=false,ping=0,sl=0,mi=0,thermal=false,hov=null,hp=null,fc=0,snap=0,lp=0,bgh=222;
+const clear=()=>{iso=false;picked=null;$('#info').hidden=true};
+const sv=new T.Vector3(),pose=(n,h)=>{
+  const c=CH[n],a=MOVE[n],g=h*h*(3-2*h),mixv=k=>a[k]+(a[k+1]-a[k])*g;
+  const bx=c[4]>=0?STB[c[4]]:c[4]==-2?CORE:WB;
+  const s=bx.getSize(sv),v=Math.tan(T.MathUtils.degToRad(camera.fov/2)),w=Math.max(s.x,s.z);
+  const d=Math.max(s.y/(2*v),w/(2*v*camera.aspect*(innerWidth>800?.62:1)))*mixv(0)+w/2;
+  const look=bx.getCenter(new T.Vector3());look.y+=s.y*mixv(6);
+  return {look,d:Math.max(d,Math.hypot(s.x,s.z)*.65),yaw:mixv(2),pitch:mixv(4)};
+};
+const scroll=()=>{
+  const y=scrollY;seg=Math.max(secs.findLastIndex(s=>s.offsetTop<=y+1),0);
+  const r=(y-secs[seg].offsetTop)/secs[seg].offsetHeight,last=seg==CH.length-1;
+  hold=Math.min(1,r/(last?.28:.65));travel=last?0:T.MathUtils.smoothstep(r,.65,1);exScroll=EXP(seg,r);cutScroll=CUTP(seg,r);
+  $('#bar').style.width=y/(document.body.scrollHeight-innerHeight)*100+'%';
+  const n=travel>.5?seg+1:seg;if(n==current)return;current=n;
+  secs.forEach((s,j)=>{s.classList.toggle('on',j==n);s.classList.toggle('off',j!=n)});
+  $('#chap').textContent=`${String(n+1).padStart(2,'0')} / ${CH.length}  ${CH[n][0]}`;const st=CH[n][4];
+  $('#stageNav').hidden=st<0;$('#count').textContent=`0${st+1} / 06`;exOv=null;cOv=null;yaw=0;zoom=1;clear();
+  // The cooling story: temperature follows the stage on screen.
+  const k=st>=0?st:n>=11?5:0;tt=TS[k];$('#tl').textContent=TL[k];$('#temp').classList.toggle('hide',n==0||n==CH.length-1);document.body.classList.toggle('end',n==CH.length-1);document.body.dataset.mode=n==0||n==CH.length-1?'bare':n==12?'qubit':'guided';
+  $('#rail').classList.toggle('hide',n<3||n>10);$('#rail').style.setProperty('--s',Math.max(st,0));[...$('#rail').querySelectorAll('button')].forEach((x,j)=>x.classList.toggle('on',j==st));
+};
+['300 K','50 K','4 K','800 mK','100 mK','10 mK'].forEach((t,j)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>free?stageView(j):go(5+j);$('#rail').append(x)});
+$('#rail').append(document.createElement('i'));
+$('#in').onclick=()=>zoomBy(.8);$('#out').onclick=()=>zoomBy(1.25);
+$('#home').onclick=()=>{if(free)return stageView(-1);zoom=1;yaw=0;exOv=null;cOv=null;clear()};
+addEventListener('scroll',scroll,{passive:true});
+const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();scroll()};
+addEventListener('resize',resize);resize();
+$('#prev').onclick=()=>go(current-1);$('#next').onclick=()=>go(current+1);
+const cv=renderer.domElement,ray=new T.Raycaster(),V=()=>new T.Vector3();
+const model=()=>A;
+// A hit counts only if the surface is visible and not inside the discarded cutaway wedge.
+const okHit=h=>h.object.visible&&[].concat(h.object.material)[0].opacity>.3&&!(h.object.userData.shell&&cn>0&&h.point.z>cutU.value*Math.hypot(h.point.x,h.point.z));
+const enter=()=>{if(free)return;exOv=exOv??Math.round(exs);cOv=cOv??Math.round(cn);eye.yaw+=yaw;yaw=0;zoom=1;fs=-1;free={look:look.clone(),d:eye.d,yaw:eye.yaw,pitch:eye.pitch,min:eye.d*.2};document.body.classList.add('free');showM()};
+const leave=()=>{free=null;exOv=null;cOv=null;fs=-1;clear();eye.yaw=Math.atan2(Math.sin(eye.yaw),Math.cos(eye.yaw));document.body.classList.remove('free');const n=current;current=-1;scroll()};
+const frame=(bx,k=1.1)=>{const r=bx.getSize(V()).length()/2;free.look.copy(bx.getCenter(V()));free.d=r*k/Math.sin(T.MathUtils.degToRad(camera.fov/2))/Math.min(1,camera.aspect);free.min=r*.9};
+const rail=j=>{$('#rail').style.setProperty('--s',Math.max(j,0));[...$('#rail').querySelectorAll('button')].forEach((x,n)=>x.classList.toggle('on',n==j))};
+const stageView=j=>{enter();clear();fs=j;rail(j);if(!sl)$('#tdrag').value=Vof(j<0?.01:TS[j]);if(j>=0)exOv=1;frame(exBox(j,exOv));tt=j<0?.01:TS[j];$('#tl').textContent=TL[j<0?5:j];$('#temp').classList.remove('hide');$('#note').innerHTML=j<0?'Full machine. Drag to rotate, right-drag or two fingers to pan, scroll or pinch to zoom.':`<b>${CH[5+j][0]}</b><br>${CH[5+j][2]}`;mission()};
+// Macro view: try 16 directions and keep the least obstructed one.
+const macro=o=>{const bx=box(o),c=bx.getCenter(V());frame(bx,1.5);let best=1e9;
+  for(let n=0;n<16;n++){const y=free.yaw+(n%8)*Math.PI/4,p=n<8?.15:.6,dir=V().set(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));
+    ray.set(c.clone().addScaledVector(dir,free.d),dir.clone().negate());ray.far=free.d;
+    const score=new Set(ray.intersectObjects(model().meshes,false).map(h=>h.object).filter(x=>x!=o)).size+Math.min(n%8,8-n%8)*.1;
+    if(score<best){best=score;free.pick=[y,p]}}
+  ray.far=Infinity;[free.yaw,free.pitch]=free.pick};
+const lineage=o=>{const p=[];for(let n=o;n&&n.type!='Scene'&&n.parent;n=n.parent)p.unshift(n.name);return p.join(' › ')};
+const nice=n=>n.split('__').slice(-2,-1)[0]?.replace(/_/g,' ').trim()||n.replace(/_/g,' ');
+const info=o=>({path:lineage(o),name:o.userData.name||o.name||'Unnamed mesh',stage:STAGES[o.userData.stage]||'No stage node',mat:[].concat(o.material).map(x=>x.name).filter(Boolean).join(', ')||'not specified'});
+const select=o=>{picked=o;spot=box(o).getCenter(V());const d=info(o);$('#iName').textContent=nice(d.name);const h=Math.round((spot.y-WB.min.y)/(WB.max.y-WB.min.y)*100),si=picked.userData.stage;
+  $('#iText').innerHTML=`<b>Stage</b>${si!==undefined?d.stage.replace(/_/g,' ')+' ('+TK[si]+')':'none'}<br><b>Material</b>${d.mat}<br><b>Position</b>${h}% up the assembly<br><b>Hierarchy</b>${d.path}<br><small>Mesh: ${d.name}. This mesh can group several physical parts. Engineering function not verified.${d.name.includes('PROVISIONAL')?' Marked PROVISIONAL in the source model.':''}</small>`;$('#info').hidden=false;mission()};
+$('#fFocus').onclick=()=>{enter();macro(picked)};
+$('#fIso').onclick=()=>{enter();iso=true;macro(picked)};
+$('#fStage').onclick=()=>{const j=picked.userData.stage;if(j!==undefined)stageView(j)};
+$('#fAll').onclick=clear;
+$('#fFull').onclick=()=>stageView(-1);
+$('#close').onclick=()=>{clear();if(free)stageView(-1);else{zoom=1;yaw=0}};
+$('#enter').onclick=()=>stageView(-1);$('#qlab').onclick=()=>go(12);
+$('#exit').onclick=leave;
+addEventListener('keydown',e=>{
+  if(e.key=='Escape'){if(document.body.classList.contains('photo'))document.body.classList.remove('photo');else if(free)leave()}
+  if(free||document.body.classList.contains('qf'))return;
+  if(e.key=='ArrowDown'||e.key=='ArrowRight'){e.preventDefault();go(current+1)}
+  if(e.key=='ArrowUp'||e.key=='ArrowLeft'){e.preventDefault();go(current-1)}
+});
+$('#view').onclick=()=>{exOv=1-(exOv??Math.round(exs));clear();if(free)stageView(-1)};
+
+const zoomBy=f=>{if(free)free.d=T.MathUtils.clamp(free.d*f,free.min,span*5);else zoom=T.MathUtils.clamp(zoom*f,.8,2)};
+const pan=(dx,dy)=>{const u=free.d/innerHeight*.6;free.look.addScaledVector(V().setFromMatrixColumn(camera.matrix,0),-dx*u).addScaledVector(V().setFromMatrixColumn(camera.matrix,1),dy*u)};
+cv.addEventListener('wheel',e=>{if(free){e.preventDefault();zoomBy(Math.exp(e.deltaY*.001))}},{passive:false});
+cv.oncontextmenu=e=>{if(free)e.preventDefault()};
+const touch=new Map();
+cv.onpointerdown=e=>{touch.set(e.pointerId,[e.clientX,e.clientY]);drag=touch.size>1?null:{x:e.clientX,y:e.clientY}};
+addEventListener('pointercancel',e=>{touch.delete(e.pointerId);drag=null});
+addEventListener('pointermove',e=>{const p=touch.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1],q=[...touch].find(t=>t[0]!=e.pointerId);touch.set(e.pointerId,[e.clientX,e.clientY]);
+  if(!free){yaw-=dx*.006;return}
+  if(q){const [x,y]=q[1],before=Math.hypot(p[0]-x,p[1]-y),after=Math.hypot(e.clientX-x,e.clientY-y);if(after)zoomBy(before/after);pan(dx/2,dy/2)}
+  else if(e.buttons&2||e.shiftKey)pan(dx,dy);
+  else{free.yaw-=dx*.006;free.pitch=T.MathUtils.clamp(free.pitch+dy*.005,-1.3,1.3)}});
+addEventListener('pointerup',e=>{
+  touch.delete(e.pointerId);const d=drag;drag=null;
+  if(!d||e.button||e.target!=cv||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;
+  ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
+  const hit=ray.intersectObjects(model().meshes,false).find(okHit);
+  hit?select(hit.object):clear();
+});
+
+const sweep=new T.DirectionalLight(0xdff4ff,0);scene.add(sweep);
+const R3=AB.getSize(new T.Vector3()).length(),mid=AB.getCenter(new T.Vector3());
+const dust=new T.Points(new T.BufferGeometry().setFromPoints([...Array(innerWidth<800?160:450)].map(()=>new T.Vector3().randomDirection().multiplyScalar(R3*(.5+Math.random())))),new T.PointsMaterial({color:0x9fc4d8,size:R3/300,transparent:true,opacity:.38,depthWrite:false,blending:T.AdditiveBlending}));
+dust.position.copy(mid);scene.add(dust);
+// Pulsing rings spread across the floor beneath the machine. Their colour follows the temperature.
+const floorY=AB.min.y-R3*.01;
+const rings=[...Array(4)].map(()=>{const m=new T.Mesh(new T.RingGeometry(.97,1,128),new T.MeshBasicMaterial({color:0x6fd6f0,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.set(mid.x,floorY,mid.z);scene.add(m);return m});
+const TK=['300 K','50 K','4 K','800 mK','100 mK','10 mK'];
+const sp=new T.SpotLight(0xdcefff,1.6*(R3*1.6)**2,0,.55,1,2);sp.position.set(mid.x+R3*.2,mid.y+R3*1.6,mid.z+R3*.4);sp.target.position.copy(mid);scene.add(sp,sp.target);
+// Soft pool of light on the laboratory floor; its colour follows the temperature.
+const pcv=document.createElement('canvas');pcv.width=pcv.height=256;{const g=pcv.getContext('2d'),gr=g.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'#fff');gr.addColorStop(.35,'#ffffff55');gr.addColorStop(1,'#fff0');g.fillStyle=gr;g.fillRect(0,0,256,256)}
+const pool=new T.Mesh(new T.PlaneGeometry(R3*3,R3*3),new T.MeshBasicMaterial({map:new T.CanvasTexture(pcv),color:0x3f9dff,transparent:true,opacity:.3,depthWrite:false,blending:T.AdditiveBlending}));pool.rotation.x=-Math.PI/2;pool.position.set(mid.x,floorY-R3*.004,mid.z);scene.add(pool);
+// Lines linking each stage's assembled position to its exploded position, visible only while the models change over.
+const lkp=new T.BufferAttribute(new Float32Array((G.length*2+2)*3),3),lk=new T.LineSegments(new T.BufferGeometry().setAttribute('position',lkp),new T.LineBasicMaterial({color:0x6fd6f0,transparent:true,opacity:0,depthWrite:false}));lk.frustumCulled=false;scene.add(lk);
+const BC=G.map(g=>g.base.getCenter(new T.Vector3())),c3=new T.Vector3();
+// Alignment guides: each stage's assembled position to its current position, plus a vertical axis.
+const guides=()=>{G.forEach((g,i)=>{g.box.getCenter(c3);lkp.setXYZ(i*2,BC[i].x,BC[i].y,BC[i].z);lkp.setXYZ(i*2+1,c3.x,c3.y,c3.z)});const k=G.length*2;lkp.setXYZ(k,mid.x,WB.min.y,mid.z);lkp.setXYZ(k+1,mid.x,WB.max.y,mid.z);lkp.needsUpdate=true};
+// Blueprint mode: wireframe, exploded assembly, stage labels. X-ray mode: additive ghosting.
+const BN=['Top flange','50 K stage','4 K stage','Still','Cold plate','Mixing chamber'];
+const BPL=BN.map((n,j)=>{const d=document.createElement('div');d.className='bpl';d.innerHTML=`${n}<s>${TK[j]}</s>`;$('#bp').append(d);return d});
+const setBlue=on=>{blue=on;document.body.classList.toggle('bp',on);$('#bpb').textContent=on?'Physical view':'Blueprint';each(x=>{const u=x.userData;if(!u.c){u.c=x.color.clone();u.mt=x.metalness;u.rg=x.roughness}
+  if(on){x.color.setHex(0x8fd8ff);x.metalness=0;x.roughness=1}else{x.color.copy(u.c);x.metalness=u.mt;x.roughness=u.rg}x.wireframe=on;x.needsUpdate=true});clear()};
+const setXray=on=>{xray=on;$('#xr').textContent=on?'Solid':'X-ray';each(x=>{x.blending=on?T.AdditiveBlending:T.NormalBlending;x.needsUpdate=true})};
+$('#cutb').onclick=()=>{if(free)cOv=1-(cOv??Math.round(cn))};$('#bpb').onclick=()=>setBlue(!blue);$('#xr').onclick=()=>setXray(!xray);$('#lab').onclick=()=>stageView(-1);
+// Temperature slider (300 K to 10 mK, log scale) drives the stage, colour and caption.
+const lg=Math.log10,Tof=v=>10**(lg(300)-v/1000*(lg(300)+2)),Vof=t=>(lg(300)-lg(t))/(lg(300)+2)*1000;
+// Thermal view: each stage glows with its own temperature colour while a slow pulse runs top to bottom. Educational only.
+const TH=TS.map(t=>18+178*Math.pow((lg(300)-lg(t))/(lg(300)+2),.55));
+$('#th').onclick=()=>{thermal=!thermal;document.body.classList.toggle('th',thermal);$('#th').textContent=thermal?'Normal':'Thermal'};
+// Photography mode: UI hidden, lighting presets, PNG capture with a small caption.
+const LP=[['Studio',.88],['Bright',1.25],['Moody',.6]];
+$('#lp').onclick=()=>{lp=(lp+1)%3;$('#lp').textContent='Light: '+LP[lp][0]};
+$('#ph').onclick=()=>{stageView(-1);document.body.classList.add('photo')};
+$('#pexit').onclick=()=>document.body.classList.remove('photo');
+$('#shot').onclick=()=>{snap=1};
+// Hover: the mesh under the pointer is tracked and highlighted.
+addEventListener('pointermove',e=>{hp=e.target==cv?new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2):null});
+$('#tdrag').oninput=e=>{const k=Tof(+e.target.value);let b=0;TS.forEach((s,j)=>{if(Math.abs(lg(s)-lg(k))<Math.abs(lg(TS[b])-lg(k)))b=j});sl=1;if(b!=fs)stageView(b);sl=0;tt=k;$('#tl').textContent=TL[b];mission()};
+// Missions in lab mode.
+const MS=[['Find the coldest stage','Use the stage list or the slider.',()=>fs==5],['Select a part from the 4 K stage','Click a component.',()=>picked&&picked.userData.stage==2],['Focus the 800 mK stage','The still sits between 4 K and 100 mK.',()=>fs==3],['Dial the temperature between 4 K and 50 K','Drag the temperature slider.',()=>tt>4&&tt<50]];
+const showM=()=>{$('#mis').innerHTML=mi<MS.length?`<b>Mission ${mi+1} of ${MS.length}</b><p>${MS[mi][0]}. ${MS[mi][1]}</p>`:'<b>All missions complete</b><p>You have explored every stage.</p>'};
+const mission=()=>{if(!free||mi>=MS.length)return;if(MS[mi][2]()){mi++;ping=1;$('#mis').classList.add('ok');setTimeout(()=>$('#mis').classList.remove('ok'),1400)}showM()};
+// Optional low-volume ambience, off by default.
+let ac=null,mg=null;
+$('#snd').onclick=e=>{if(!ac){ac=new AudioContext();const n=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
+  const s=ac.createBufferSource();s.buffer=n;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=260;mg=ac.createGain();mg.gain.value=0;const o=ac.createOscillator();o.frequency.value=50;const og=ac.createGain();og.gain.value=.12;o.connect(og).connect(mg);s.connect(f).connect(mg);mg.connect(ac.destination);s.start();o.start()}
+  const on=e.target.dataset.on!='1';e.target.dataset.on=on?1:0;e.target.textContent=on?'Sound on':'Sound off';mg.gain.setTargetAtTime(on?.1:0,ac.currentTime,.8);ac.resume()};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,born=performance.now();
+const glow=new T.Color(0x1a6c99);
+let shift=0,px=0,py=0;const look=new T.Vector3(),eye={d:0,yaw:0,pitch:0};let first=true,then=performance.now();
+renderer.setAnimationLoop(now=>{
+  const dt=Math.min((now-then)/1000,.05);then=now;
+  const L=T.MathUtils.lerp,ease=first||calm?1:1-Math.exp(-dt*5);first=false;const ik=calm?1:T.MathUtils.smoothstep(now-born,500,6500);
+  // Explosion value: exactly the scroll value unless lab mode / blueprint overrides it (then it eases).
+  const exT=blue?1:exOv;
+  if(exT===null){if(settled)exs=exScroll;else{exs=L(exs,exScroll,ease);if(Math.abs(exs-exScroll)<.002){exs=exScroll;settled=1}}}
+  else{settled=0;exs=L(exs,exT,ease)}
+  if(Math.abs(exs-exApplied)>1e-5){applyEx(exs);guides();exApplied=exs;if(picked){A.group.updateMatrixWorld(true);spot=box(picked).getCenter(V())}}
+  const cT=blue?1:cOv;
+  if(cT===null){if(cSet)cn=cutScroll;else{cn=L(cn,cutScroll,ease);if(Math.abs(cn-cutScroll)<.002){cn=cutScroll;cSet=1}}}else{cSet=0;cn=L(cn,cT,ease)}
+  cutU.value=Math.cos(cn*cutPhi);
+  const p=pose(seg,hold),q=pose(Math.min(seg+1,CH.length-1),0),i=seg,j=Math.min(seg+1,CH.length-1),f=travel;
+  if(!free)look.lerp(p.look.lerp(q.look,f),ease);
+  for(const key of ['d','yaw','pitch'])eye[key]=L(eye[key],free?free[key]:L(p[key],q[key],f),ease);
+  if(free)look.lerp(free.look,Math.min(1,ease*2));
+  // Temperature readout: eased in log space so 300 K to 10 mK feels like one smooth descent.
+  tn=Math.exp(L(Math.log(tn),Math.log(tt),calm?1:1-Math.exp(-dt*2.2)));
+  const u=T.MathUtils.clamp((Math.log10(300)-Math.log10(tn))/(Math.log10(300)+2),0,1),hue=Math.round(L(18,196,Math.pow(u,.55)));
+  root.style.setProperty('--h',hue);bgh=Math.round(L(222,196,u));root.style.setProperty('--b',bgh);root.style.setProperty('--u',u.toFixed(3));
+  $('#tv').textContent=tn>=100?tn.toFixed(0):tn>=10?tn.toFixed(1):tn>=1?tn.toFixed(2):tn.toFixed(3);
+  // Gentle mouse parallax on the camera while on the guided journey.
+  px=L(px,mx,.05);py=L(py,my,.05);
+  camera.near=Math.max(span/5000,Math.min(span/500,eye.d/100));
+  const idle=!free&&current==0&&!calm?Math.sin(now/5000)*.18:0,t=eye.yaw+(free?0:yaw)+idle+(free||calm?0:px*.07)+(1-ik)**2*.9,pp=eye.pitch-(free||calm?0:py*.035);
+  camera.position.set(Math.sin(t)*Math.cos(pp),Math.sin(pp),Math.cos(t)*Math.cos(pp)).multiplyScalar(eye.d*zoom*(1+.8*(1-ik)**2)).add(look);
+  camera.lookAt(look);
+  // Slide the machine clear of the text.
+  const wide=innerWidth>800,edge=!!free||(current==0&&!wide);
+  shift=L(shift,free?0:edge?.12:wide?-.18:.18,ease);
+  camera.setViewOffset(innerWidth,innerHeight,wide&&!edge?shift*innerWidth:0,!wide||edge?Math.abs(shift)*innerHeight:0,innerWidth,innerHeight);
+  const focus=free?fs:CH[current][4],envv=1-ss(exs,.02,.22);
+  // Opening reveal, then a brief dark beat while the models change over.
+  const k=calm?1:T.MathUtils.smoothstep(now-born,500,5000);
+  renderer.toneMappingExposure=(.07+.93*k)*(1+.1*Math.sin(Math.PI*exs))*LP[lp][1];
+  sweep.position.set(-8+16*k,3,4);sweep.intensity=5*Math.sin(Math.PI*k);
+  if(!calm){dust.rotation.y=now*.000012;dust.position.y=mid.y+Math.sin(now/4000)*R3*.02}
+  rings.forEach((r,n)=>{const ph=(now/1000*.1+n/4)%1;r.scale.setScalar(R3*(.1+ph*.6));r.material.opacity=envv*(calm?.05:1)*Math.min(.9,.26*(1-ph)**2*Math.min(1,ph*8)*k*(1+4*ping));r.material.color.setHSL(hue/360,.75,.6)});
+  if(current==12&&!calm&&!document.body.classList.contains('qf')){ball.rotation.y+=dt*.3;br.render(bs,bc)}
+  if(document.body.classList.contains('qf')&&!calm){ball.rotation.y+=dt*.15;br.render(bs,bc)}
+  ping*=.97;lk.material.opacity=.5*Math.sin(Math.PI*exs)+.16*exs;pool.material.color.setHSL(hue/360,.7,.5);pool.visible=!blue;pool.material.opacity=.3*envv;
+  fc++;if(hp&&fc%3==0){ray.setFromCamera(hp,camera);const h=ray.intersectObjects(model().meshes,false).find(okHit);hov=h?h.object:null}else if(!hp)hov=null;
+  if(blue)STB.forEach((b,j)=>{const v=b.getCenter(new T.Vector3()).project(camera);BPL[j].style.cssText=`left:${(v.x+1)*innerWidth/2+60}px;top:${(1-v.y)*innerHeight/2}px;translate:0 -50%`});
+  M.forEach(m=>{
+    for(const o of m.meshes){
+      o.visible=!o.userData.env||envv>.01;
+      const s=o.userData.stage,lit=focus==-1||(focus==-2?o.userData.cryo:s===focus);
       for(const x of [].concat(o.material)){
         const u=x.userData,dimT=(xray&&!picked?.3:1)*(picked?(o==picked?1:iso?.04:.35):lit?1:!free&&current==3?.05:.14);u.k=u.k===undefined?dimT:L(u.k,dimT,Math.min(1,ease*2));
         x.opacity=u.o*u.k*(o.userData.env?envv:1);
